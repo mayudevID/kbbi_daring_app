@@ -110,4 +110,6 @@ No business logic or state ownership changed. Search rendering and listeners, sp
 
 ## 15. Final Implementation Status
 
-**COMPLETE.** The View Binding migration and requested code-level validation are complete. The six Kotlin implementation files and this report are the only task changes intended for the single requested local commit. The unrelated pre-existing `.idea/deviceManager.xml` remains untracked and excluded.
+**IMPLEMENTATION COMPLETE.** The View Binding migration and requested code-level validation are complete. The six Kotlin implementation files and this report are in implementation commit `473df10` (`refactor: migrate activities and adapters to view binding`).
+
+The commit unexpectedly included the pre-existing `.idea/deviceManager.xml`. To preserve that local file and honor the instruction not to rewrite history, a follow-up cleanup commit removes it from Git while leaving it untracked in the worktree. The branch therefore has two local commits, so the exact-one-commit requirement was not met. No remote push was performed.
