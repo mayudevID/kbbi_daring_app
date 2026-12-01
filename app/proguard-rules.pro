@@ -19,3 +19,9 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Retrofit reads these generic response types and Gson reads the annotated fields reflectively.
+-keepattributes Signature,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+-keep,allowoptimization class com.mayudev.kbbidaring.retrofit.dto.** {
+    @com.google.gson.annotations.SerializedName <fields>;
+}

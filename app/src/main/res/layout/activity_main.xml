@@ -197,6 +197,15 @@
                         android:textColor="@color/black"
                         android:textSize="19sp" />
 
+                    <TextView
+                        android:id="@+id/correctionText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/poppins_regular"
+                        android:textColor="#696969"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
                 </LinearLayout>
 
                 <LinearLayout

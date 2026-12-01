@@ -11,4 +11,24 @@
     <string name="arsip_kosong">Arsip kosong</string>
     <string name="arsip">Arsip</string>
     <string name="daring">-ku</string>
+    <string name="info_title">Info</string>
+    <string name="info_message">@Mayudev\nAPI Kamus Daring independen\nData KBBI Edisi VI milik Badan Pengembangan dan Pembinaan Bahasa\nBukan layanan resmi pemerintah\n\nV%1$s+%2$d</string>
+    <string name="close">Tutup</string>
+    <string name="query_blank">Masukkan kosakata yang ingin dicari.</string>
+    <string name="query_too_long">Kosakata tidak boleh lebih dari 64 karakter.</string>
+    <string name="query_invalid">Periksa kembali kosakata yang dimasukkan.</string>
+    <string name="network_error">Koneksi bermasalah. Periksa internet lalu coba lagi.</string>
+    <string name="rate_limited">Terlalu banyak permintaan. Coba lagi dalam %1$d detik.</string>
+    <string name="server_error">Layanan kamus sedang bermasalah. Coba lagi nanti.</string>
+    <string name="invalid_response">Respons kamus tidak dapat dibaca. Coba lagi nanti.</string>
+    <string name="generic_network_error">Kosakata belum dapat dimuat. Coba lagi nanti.</string>
+    <string name="suggestions_found">Pilih kata yang paling sesuai.</string>
+    <string name="choose_suggestion">Pilih kosakata</string>
+    <string name="suggestion_preview">Pratinjau: %1$s</string>
+    <string name="correction_nonstandard">bentuk tidak baku</string>
+    <string name="correction_typo">salah ketik</string>
+    <string name="correction_derived">bentuk turunan</string>
+    <string name="correction_message">%1$s (%2$s) ditampilkan sebagai %3$s.</string>
+    <string name="archive_added">\"%1$s\" ditambahkan ke Arsip.</string>
+    <string name="archive_save_failed">Kosakata gagal disimpan ke Arsip. Silakan coba lagi.</string>
 </resources>
