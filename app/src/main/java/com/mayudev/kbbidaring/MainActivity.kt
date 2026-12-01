@@ -9,18 +9,13 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.text.Editable
 import android.text.TextWatcher
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import com.mayudev.kbbidaring.adapter.ListResultAdapter
+import com.mayudev.kbbidaring.databinding.ActivityMainBinding
 import com.mayudev.kbbidaring.dictionary.ArchivePersistence
 import com.mayudev.kbbidaring.dictionary.DictionaryRepository
 import com.mayudev.kbbidaring.dictionary.DictionarySearchController
@@ -44,23 +39,14 @@ class MainActivity : AppCompatActivity() {
         ArchivePersistence { record -> KosakataDB(applicationContext).kosakataDB().addKosakata(record) }
     }
 
+    private lateinit var binding: ActivityMainBinding
     private lateinit var controller: DictionarySearchController
-    private lateinit var rvArti: RecyclerView
-    private lateinit var progressCircular: ProgressBar
-    private lateinit var resultFind: LinearLayout
-    private lateinit var resultNotFound: LinearLayout
-    private lateinit var initResult: LinearLayout
-    private lateinit var vocab: TextView
-    private lateinit var lema: TextView
-    private lateinit var correctionText: TextView
-    private lateinit var statusText: TextView
-    private lateinit var archiveButton: View
-    private lateinit var clearButton: View
     private var suggestionDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
         supportActionBar?.hide()
         setupViews()
         setupListeners()
@@ -74,31 +60,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupViews() {
-        rvArti = findViewById(R.id.rvArti)
-        rvArti.setHasFixedSize(true)
-        rvArti.layoutManager = LinearLayoutManager(this)
+        binding.rvArti.setHasFixedSize(true)
+        binding.rvArti.layoutManager = LinearLayoutManager(this)
 
-        vocab = findViewById(R.id.vocab)
-        lema = findViewById(R.id.lemma)
-        correctionText = findViewById(R.id.correctionText)
-        progressCircular = findViewById(R.id.progress_circular)
-        resultFind = findViewById(R.id.resultFind)
-        resultNotFound = findViewById(R.id.resultNotFound)
-        initResult = findViewById(R.id.initResult)
-        statusText = findViewById(R.id.notFoundTextView)
-        archiveButton = findViewById(R.id.addArchive)
-        clearButton = findViewById(R.id.deleteVocab)
-        progressCircular.isIndeterminate = true
-        progressCircular.isVisible = false
-        resultFind.isVisible = false
-        resultNotFound.isVisible = false
-        initResult.isVisible = true
-        archiveButton.isVisible = false
-        clearButton.isVisible = false
+        binding.progressCircular.isIndeterminate = true
+        binding.progressCircular.isVisible = false
+        binding.resultFind.isVisible = false
+        binding.resultNotFound.isVisible = false
+        binding.initResult.isVisible = true
+        binding.addArchive.isVisible = false
+        binding.deleteVocab.isVisible = false
     }
 
     private fun setupListeners() {
-        val textData = findViewById<EditText>(R.id.editTextKosaKata)
+        val textData = binding.editTextKosaKata
         textData.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -110,24 +85,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
-        findViewById<Button>(R.id.findButton).setOnClickListener {
+        binding.findButton.setOnClickListener {
             val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             keyboard.hideSoftInputFromWindow(currentFocus?.windowToken, 0)
             controller.search(textData.text.toString())
         }
 
-        findViewById<View>(R.id.buttonInfo).setOnClickListener { showInfo() }
-        archiveButton.setOnClickListener { view -> archiveCurrentResult(view) }
-        clearButton.setOnClickListener {
+        binding.buttonInfo.setOnClickListener { showInfo() }
+        binding.addArchive.setOnClickListener { view -> archiveCurrentResult(view) }
+        binding.deleteVocab.setOnClickListener {
             suggestionDialog?.dismiss()
             controller.clear()
             textData.text.clear()
-            vocab.text = ""
-            lema.text = ""
-            correctionText.text = ""
-            rvArti.adapter = null
+            binding.vocab.text = ""
+            binding.lemma.text = ""
+            binding.correctionText.text = ""
+            binding.rvArti.adapter = null
         }
-        findViewById<View>(R.id.buttonArchive).setOnClickListener {
+        binding.buttonArchive.setOnClickListener {
             startActivity(Intent(this, ListArchiveActivity::class.java))
         }
     }
@@ -167,12 +142,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun render(state: DictionarySearchState) {
         val isSuccess = state is DictionarySearchState.Success
-        progressCircular.isVisible = state is DictionarySearchState.Loading
-        resultFind.isVisible = isSuccess
-        archiveButton.isVisible = isSuccess
-        clearButton.isVisible = isSuccess
-        resultNotFound.isVisible = state !is DictionarySearchState.Idle && state !is DictionarySearchState.Loading && !isSuccess
-        initResult.isVisible = state is DictionarySearchState.Idle
+        binding.progressCircular.isVisible = state is DictionarySearchState.Loading
+        binding.resultFind.isVisible = isSuccess
+        binding.addArchive.isVisible = isSuccess
+        binding.deleteVocab.isVisible = isSuccess
+        binding.resultNotFound.isVisible = state !is DictionarySearchState.Idle && state !is DictionarySearchState.Loading && !isSuccess
+        binding.initResult.isVisible = state is DictionarySearchState.Idle
 
         if (state !is DictionarySearchState.Suggestions) suggestionDialog?.dismiss()
 
@@ -180,19 +155,19 @@ class MainActivity : AppCompatActivity() {
             DictionarySearchState.Idle, is DictionarySearchState.Loading -> Unit
             is DictionarySearchState.Success -> showResult(state)
             is DictionarySearchState.Suggestions -> {
-                statusText.setText(R.string.suggestions_found)
+                binding.notFoundTextView.setText(R.string.suggestions_found)
                 showSuggestions(state)
             }
-            is DictionarySearchState.NotFound -> statusText.setText(R.string.kosakata_tidak_ditemukan)
-            is DictionarySearchState.ValidationError -> statusText.setText(validationMessage(state.reason))
-            is DictionarySearchState.NetworkError -> statusText.setText(R.string.network_error)
-            is DictionarySearchState.RateLimited -> statusText.text = getString(
+            is DictionarySearchState.NotFound -> binding.notFoundTextView.setText(R.string.kosakata_tidak_ditemukan)
+            is DictionarySearchState.ValidationError -> binding.notFoundTextView.setText(validationMessage(state.reason))
+            is DictionarySearchState.NetworkError -> binding.notFoundTextView.setText(R.string.network_error)
+            is DictionarySearchState.RateLimited -> binding.notFoundTextView.text = getString(
                 R.string.rate_limited,
                 state.retryAfterSeconds
             )
-            is DictionarySearchState.ServerError -> statusText.setText(R.string.server_error)
-            is DictionarySearchState.InvalidResponse -> statusText.setText(R.string.invalid_response)
-            is DictionarySearchState.HttpError -> statusText.setText(R.string.generic_network_error)
+            is DictionarySearchState.ServerError -> binding.notFoundTextView.setText(R.string.server_error)
+            is DictionarySearchState.InvalidResponse -> binding.notFoundTextView.setText(R.string.invalid_response)
+            is DictionarySearchState.HttpError -> binding.notFoundTextView.setText(R.string.generic_network_error)
         }
     }
 
@@ -204,8 +179,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showResult(state: DictionarySearchState.Success) {
         val result = state.result
-        vocab.text = result.originalQuery
-        lema.text = result.lema
+        binding.vocab.text = result.originalQuery
+        binding.lemma.text = result.lema
         result.correction?.let { correction ->
             val kind = when (correction.type) {
                 "nonstandard" -> getString(R.string.correction_nonstandard)
@@ -214,21 +189,21 @@ class MainActivity : AppCompatActivity() {
                 else -> null
             }
             if (kind == null) {
-                correctionText.isVisible = false
+                binding.correctionText.isVisible = false
             } else {
-                correctionText.text = getString(
+                binding.correctionText.text = getString(
                     R.string.correction_message,
                     correction.input,
                     kind,
                     correction.canonical
                 )
-                correctionText.isVisible = true
+                binding.correctionText.isVisible = true
             }
         } ?: run {
-            correctionText.text = ""
-            correctionText.isVisible = false
+            binding.correctionText.text = ""
+            binding.correctionText.isVisible = false
         }
-        rvArti.adapter = ListResultAdapter(ArrayList(result.arti))
+        binding.rvArti.adapter = ListResultAdapter(ArrayList(result.arti))
     }
 
     private fun showSuggestions(state: DictionarySearchState.Suggestions) {

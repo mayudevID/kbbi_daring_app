@@ -4,35 +4,29 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.view.View
-import android.widget.LinearLayout
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import com.mayudev.kbbidaring.adapter.ListArchiveAdapter
+import com.mayudev.kbbidaring.databinding.ActivityListArchiveBinding
 import com.mayudev.kbbidaring.room.Kosakata
 import com.mayudev.kbbidaring.viewmodel.KosakataViewModel
 
 class ListArchiveActivity : AppCompatActivity() {
-    private lateinit var rvListArchive: RecyclerView
+    private lateinit var binding: ActivityListArchiveBinding
     private lateinit var listArchiveAdapter: ListArchiveAdapter
-    private lateinit var layoutEmpty: LinearLayout
     private lateinit var kosakataViewModel: KosakataViewModel
 
     @SuppressLint("NotifyDataSetChanged")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_list_archive)
+        binding = ActivityListArchiveBinding.inflate(layoutInflater)
+        setContentView(binding.root)
         supportActionBar?.hide()
 
-        layoutEmpty = findViewById(R.id.arsip_kosong)
-
-        val buttonBack = findViewById<View>(R.id.back)
-        buttonBack.setOnClickListener {
+        binding.back.setOnClickListener {
             finish()
         }
 
@@ -43,12 +37,12 @@ class ListArchiveActivity : AppCompatActivity() {
             val data = it?.let { it1 -> ArrayList(it1) }
             if (data != null) {
                 if (data.isEmpty()) {
-                    rvListArchive.isVisible = false
-                    layoutEmpty.isVisible = true
+                    binding.rvListArchive.isVisible = false
+                    binding.arsipKosong.isVisible = true
                 } else {
                     listArchiveAdapter.setData(data)
-                    layoutEmpty.isVisible = false
-                    rvListArchive.isVisible = true
+                    binding.arsipKosong.isVisible = false
+                    binding.rvListArchive.isVisible = true
                 }
             }
             listArchiveAdapter.notifyDataSetChanged()
@@ -68,9 +62,8 @@ class ListArchiveActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         listArchiveAdapter = ListArchiveAdapter(arrayListOf())
-        rvListArchive = findViewById(R.id.rvListArchive)
-        rvListArchive.layoutManager = LinearLayoutManager(this)
-        rvListArchive.adapter = listArchiveAdapter
+        binding.rvListArchive.layoutManager = LinearLayoutManager(this)
+        binding.rvListArchive.adapter = listArchiveAdapter
 
         listArchiveAdapter.setOnItemClickCallback(object : ListArchiveAdapter.OnItemClickCallback {
             override fun onItemClicked(data: Kosakata) {
@@ -88,7 +81,7 @@ class ListArchiveActivity : AppCompatActivity() {
 //                    loadData()
 //                }
                 kosakataViewModel.deleteData(data)
-                val snack = Snackbar.make(findViewById<ConstraintLayout>(R.id.mainView),"\"${data.vocab}\" dihapus dari Arsip" ,
+                val snack = Snackbar.make(binding.mainView,"\"${data.vocab}\" dihapus dari Arsip" ,
                     Snackbar.LENGTH_SHORT)
                 snack.show()
             }
