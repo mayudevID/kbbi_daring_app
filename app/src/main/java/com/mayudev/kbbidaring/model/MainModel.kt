@@ -6,7 +6,8 @@ data class MainModel(
     val slug: String,
     val lema: String,
     val arti: List<String>,
-    val correction: DictionaryCorrection? = null
+    val correction: DictionaryCorrection? = null,
+    val canonicalHeadword: String = lema
 )
 
 data class DictionaryCorrection(

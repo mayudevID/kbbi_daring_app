@@ -47,7 +47,7 @@ The OpenAPI document declares a server URL ending in `/v1` and paths that also b
 - `ApiService` owns one lazily initialized Retrofit service and OkHttp client. Its endpoint is injectable into `DictionaryRepository`; an internal builder supports local HTTP-client tests.
 - `DictionaryInput` trims input, applies `Locale.ROOT` lowercase normalization, counts Unicode code points against the 64-character limit, and retains the trimmed original query. It does not slugify spaces or punctuation.
 - `DictionaryDtos` models remote JSON separately from application-facing `MainModel`. All Gson DTO fields are nullable because Gson does not enforce Kotlin nullability.
-- `DictionaryMapper` validates required word data and maps each valid sense in source order. It includes number, word-class/domain labels, and nonblank examples in the same meaning strings used by online and archived screens.
+- `DictionaryMapper` validates required word data and maps each valid sense in source order. It includes number, word-class/domain labels, and nonblank examples in the same meaning strings used by online and archived screens. The result's displayed `lema` uses API `syllables` when present; `canonicalHeadword` retains `headword` for archive storage.
 - `DictionaryRepository` owns HTTP mapping, the single controlled search fallback, structured error parsing, and cooldown updates.
 - `DictionarySearchController` owns state transitions, duplicate in-flight suppression, cancellation, clearing, and stale-response rejection. Activities retain the existing XML/Activity architecture.
 - `ArchivePersistence` creates a copied `Kosakata` snapshot on the main thread before the database write is dispatched.
@@ -68,7 +68,7 @@ Typed DTOs cover `data`, all requested word metadata, sense fields/examples, rel
 
 The controller exposes idle, loading, success, suggestions, not-found, validation, network, rate-limit, server, invalid-response, and generic HTTP states. Search fallback runs once only when word lookup returns HTTP 404 with structured code `not_found`. It requests at most five results, never selects one automatically, and resolves a user's selection through the word endpoint using the returned slug.
 
-The original submitted query is separate from the canonical API headword. Known `nonstandard`, `typo`, and `derived` corrections are displayed in Indonesian only when the API supplies valid correction fields. For `apotik`, the screen and archive retain `apotik` as `vocab` and `apotek` as `lema`.
+The original submitted query is separate from the canonical API headword. Known `nonstandard`, `typo`, and `derived` corrections are displayed in Indonesian only when the API supplies valid correction fields. The result's `lema` display uses syllabification such as `a·po·tek`; corrected archive records retain `apotik` as `vocab` and canonical `apotek` as `lema`.
 
 ## 9. Error handling
 

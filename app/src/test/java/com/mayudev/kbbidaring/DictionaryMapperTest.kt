@@ -21,7 +21,8 @@ class DictionaryMapperTest {
         val model = DictionaryMapper.map(dto, "apotek")
 
         assertNotNull(model)
-        assertEquals("apotek", model?.lema)
+        assertEquals("a·po·tek", model?.lema)
+        assertEquals("apotek", model?.canonicalHeadword)
         assertEquals("apotek", model?.slug)
         assertEquals("apotek", model?.originalQuery)
         assertEquals(1, model?.arti?.size)
@@ -38,7 +39,8 @@ class DictionaryMapperTest {
         val model = DictionaryMapper.map(dto, "apotik")
 
         assertEquals("apotik", model?.originalQuery)
-        assertEquals("apotek", model?.lema)
+        assertEquals("a·po·tek", model?.lema)
+        assertEquals("apotek", model?.canonicalHeadword)
         assertEquals(DictionaryCorrection("nonstandard", "apotik", "apotek"), model?.correction)
     }
 

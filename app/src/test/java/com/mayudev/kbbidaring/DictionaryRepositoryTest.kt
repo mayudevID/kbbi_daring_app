@@ -47,7 +47,8 @@ class DictionaryRepositoryTest {
         val state = repository().search(validInput("apotek"))
 
         assertTrue(state is DictionarySearchState.Success)
-        assertEquals("apotek", (state as DictionarySearchState.Success).result.lema)
+        assertEquals("a·po·tek", (state as DictionarySearchState.Success).result.lema)
+        assertEquals("apotek", state.result.canonicalHeadword)
         assertEquals("/v1/words/apotek", server.takeRequest(1, TimeUnit.SECONDS)?.path)
         assertNull(server.takeRequest(100, TimeUnit.MILLISECONDS))
     }
@@ -79,7 +80,8 @@ class DictionaryRepositoryTest {
         val result = repository().lookupSuggestion(input, "apotek") as DictionarySearchState.Success
 
         assertEquals("apotik", result.result.originalQuery)
-        assertEquals("apotek", result.result.lema)
+        assertEquals("a·po·tek", result.result.lema)
+        assertEquals("apotek", result.result.canonicalHeadword)
         assertEquals("/v1/words/apotek", server.takeRequest(1, TimeUnit.SECONDS)?.path)
     }
 

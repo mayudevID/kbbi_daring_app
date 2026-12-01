@@ -8,7 +8,7 @@ class ArchivePersistence(private val insert: (Kosakata) -> Unit) {
     fun snapshot(result: MainModel): Kosakata = Kosakata(
         id = 0,
         vocab = result.originalQuery,
-        lema = result.lema,
+        lema = result.canonicalHeadword,
         arti = result.arti.toList()
     )
 

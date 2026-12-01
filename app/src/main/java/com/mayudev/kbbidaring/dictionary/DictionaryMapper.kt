@@ -21,9 +21,10 @@ object DictionaryMapper {
         return MainModel(
             originalQuery = originalQuery,
             slug = slug,
-            lema = headword,
+            lema = data.syllables.cleanOrNull() ?: headword,
             arti = meanings.toList(),
-            correction = data.correction.toApplicationCorrection()
+            correction = data.correction.toApplicationCorrection(),
+            canonicalHeadword = headword
         )
     }
 
