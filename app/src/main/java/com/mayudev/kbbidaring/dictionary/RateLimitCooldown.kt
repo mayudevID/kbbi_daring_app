@@ -44,7 +44,5 @@ class RateLimitCooldown(
                 null
             }
         }
-
-        val shared = RateLimitCooldown()
     }
 }

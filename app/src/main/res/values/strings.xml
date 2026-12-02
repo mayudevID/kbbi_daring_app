@@ -31,4 +31,7 @@
     <string name="correction_message">%1$s (%2$s) ditampilkan sebagai %3$s.</string>
     <string name="archive_added">\"%1$s\" ditambahkan ke Arsip.</string>
     <string name="archive_save_failed">Kosakata gagal disimpan ke Arsip. Silakan coba lagi.</string>
+    <string name="archive_deleted">\"%1$s\" dihapus dari Arsip.</string>
+    <string name="archive_delete_failed">Kosakata gagal dihapus dari Arsip. Silakan coba lagi.</string>
+    <string name="archive_entry_missing">Entri arsip ini sudah tidak tersedia.</string>
 </resources>

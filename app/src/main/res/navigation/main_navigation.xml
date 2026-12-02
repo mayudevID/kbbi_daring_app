@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_navigation"
+    app:startDestination="@id/dictionaryFragment">
+
+    <fragment
+        android:id="@+id/dictionaryFragment"
+        android:name="com.mayudev.kbbidaring.DictionaryFragment"
+        android:label="@string/kbbi_daring">
+        <action
+            android:id="@+id/action_dictionaryFragment_to_archiveFragment"
+            app:destination="@id/archiveFragment"
+            app:launchSingleTop="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/archiveFragment"
+        android:name="com.mayudev.kbbidaring.ListArchiveFragment"
+        android:label="@string/arsip">
+        <action
+            android:id="@+id/action_archiveFragment_to_vocabDetailFragment"
+            app:destination="@id/vocabDetailFragment"
+            app:launchSingleTop="true">
+            <argument
+                android:name="archiveId"
+                app:argType="integer" />
+        </action>
+    </fragment>
+
+    <fragment
+        android:id="@+id/vocabDetailFragment"
+        android:name="com.mayudev.kbbidaring.VocabDetailFragment"
+        android:label="@string/arsip">
+        <argument
+            android:name="archiveId"
+            app:argType="integer" />
+    </fragment>
+</navigation>

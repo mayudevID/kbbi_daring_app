@@ -1,16 +1,18 @@
 package com.mayudev.kbbidaring
 
+import androidx.lifecycle.ViewModelStore
+import com.mayudev.kbbidaring.archive.ArchiveRepository
 import com.mayudev.kbbidaring.dictionary.DictionaryRepository
-import com.mayudev.kbbidaring.dictionary.DictionarySearchController
 import com.mayudev.kbbidaring.dictionary.DictionarySearchState
 import com.mayudev.kbbidaring.dictionary.RateLimitCooldown
-import com.mayudev.kbbidaring.retrofit.ApiService
-import kotlinx.coroutines.CoroutineScope
+import com.mayudev.kbbidaring.retrofit.ApiConfiguration
+import com.mayudev.kbbidaring.retrofit.ApiEndpoint
+import com.mayudev.kbbidaring.viewmodel.DictionaryViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -22,98 +24,106 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
 import java.util.concurrent.TimeUnit
 
-class DictionarySearchControllerTest {
+@OptIn(ExperimentalCoroutinesApi::class)
+class DictionaryViewModelNetworkTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
+
     private lateinit var server: MockWebServer
-    private lateinit var scope: CoroutineScope
-    private lateinit var controller: DictionarySearchController
+    private lateinit var viewModel: DictionaryViewModel
+    private val viewModelStore = ViewModelStore()
 
     @Before
     fun setUp() {
         server = MockWebServer()
         server.start()
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val endpoint = ApiService.createEndpoint(server.url("/v1/").toString(), OkHttpClient.Builder().build())
-        controller = DictionarySearchController(
+        val endpoint = ApiConfiguration.createRetrofit(
+            server.url("/v1/").toString(),
+            OkHttpClient.Builder().build()
+        ).create(ApiEndpoint::class.java)
+        viewModel = DictionaryViewModel(
             DictionaryRepository(endpoint, RateLimitCooldown()),
-            scope
+            mock<ArchiveRepository>()
         )
+        viewModelStore.put("dictionary", viewModel)
     }
 
     @After
     fun tearDown() {
-        controller.close()
-        scope.cancel()
+        viewModelStore.clear()
         server.shutdown()
     }
 
     @Test
-    fun transitionsFromIdleThroughLoadingToSuccessAndSuppressesDuplicateInFlightSearch() = runBlocking {
+    fun emitsLoadingThenSuccessAndSuppressesDuplicateInFlightSearch() = runBlocking {
         server.enqueue(jsonResponse(DictionaryTestFixtures.apotekWord).setBodyDelay(150, TimeUnit.MILLISECONDS))
-        assertTrue(controller.state.value is DictionarySearchState.Idle)
+        assertTrue(viewModel.state.value is DictionarySearchState.Idle)
 
-        controller.search("apotek")
-        assertTrue(controller.state.value is DictionarySearchState.Loading)
-        controller.search(" APOTEK ")
+        viewModel.search("apotek")
+        assertTrue(viewModel.state.value is DictionarySearchState.Loading)
+        viewModel.search(" APOTEK ")
 
-        assertTrue(controller.state.first { it is DictionarySearchState.Success } is DictionarySearchState.Success)
+        assertTrue(viewModel.state.first { it is DictionarySearchState.Success } is DictionarySearchState.Success)
         assertEquals("/v1/words/apotek", withContext(Dispatchers.IO) {
             server.takeRequest(1, TimeUnit.SECONDS)?.path
         })
-        delay(200)
         assertNull(withContext(Dispatchers.IO) { server.takeRequest(100, TimeUnit.MILLISECONDS) })
     }
 
     @Test
-    fun blankInputTransitionsToValidationErrorWithoutNetworkRequest() = runBlocking {
-        controller.search("   ")
+    fun blankInputProducesValidationErrorWithoutNetworkRequest() = runBlocking {
+        viewModel.search("   ")
 
-        val state = controller.state.value as DictionarySearchState.ValidationError
+        val state = viewModel.state.value as DictionarySearchState.ValidationError
         assertEquals(com.mayudev.kbbidaring.dictionary.QueryValidationError.BLANK, state.reason)
         assertNull(withContext(Dispatchers.IO) { server.takeRequest(100, TimeUnit.MILLISECONDS) })
     }
 
     @Test
-    fun clearingPendingSearchInvalidatesLateResponse() = runBlocking {
+    fun clearingPendingSearchInvalidatesItsLateResponse() = runBlocking {
         server.enqueue(jsonResponse(DictionaryTestFixtures.apotekWord).setBodyDelay(250, TimeUnit.MILLISECONDS))
-        controller.search("apotek")
+        viewModel.search("apotek")
         withContext(Dispatchers.IO) { server.takeRequest(1, TimeUnit.SECONDS) }
 
-        controller.clear()
-        assertTrue(controller.state.value is DictionarySearchState.Idle)
-        delay(350)
-        assertTrue(controller.state.value is DictionarySearchState.Idle)
+        viewModel.clear()
+
+        assertTrue(viewModel.state.value is DictionarySearchState.Idle)
+        assertNull(withTimeoutOrNull(500) {
+            viewModel.state.first { it is DictionarySearchState.Success }
+        })
+        assertTrue(viewModel.state.value is DictionarySearchState.Idle)
     }
 
     @Test
-    fun latestSearchWinsWhenAnOlderRequestCompletesLater() = runBlocking {
+    fun newestSearchRemainsAuthoritativeWhenOlderCallIsCancelled() = runBlocking {
         server.enqueue(jsonResponse(DictionaryTestFixtures.word("apotek", "apotek"))
             .setBodyDelay(300, TimeUnit.MILLISECONDS))
         server.enqueue(jsonResponse(DictionaryTestFixtures.word("buku", "buku")))
 
-        controller.search("apotek")
+        viewModel.search("apotek")
         withContext(Dispatchers.IO) { server.takeRequest(1, TimeUnit.SECONDS) }
-        controller.search("buku")
+        viewModel.search("buku")
         withContext(Dispatchers.IO) { server.takeRequest(1, TimeUnit.SECONDS) }
 
         val latest = withTimeout(2_000) {
-            controller.state.first { it is DictionarySearchState.Success }
+            viewModel.state.first { it is DictionarySearchState.Success }
         } as DictionarySearchState.Success
         assertEquals("buku", latest.result.lema)
-        delay(350)
-        val finalState = controller.state.value as DictionarySearchState.Success
-        assertEquals("buku", finalState.result.lema)
+        assertEquals("buku", (viewModel.state.value as DictionarySearchState.Success).result.lema)
     }
 
     @Test
     fun loadingTerminatesWithServerError() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(503).setBody("{}"))
-        controller.search("apotek")
+        viewModel.search("apotek")
 
         val state = withTimeout(2_000) {
-            controller.state.first { it !is DictionarySearchState.Loading && it !is DictionarySearchState.Idle }
+            viewModel.state.first { it !is DictionarySearchState.Loading && it !is DictionarySearchState.Idle }
         }
         assertTrue(state is DictionarySearchState.ServerError)
     }

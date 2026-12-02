@@ -1,38 +1,41 @@
 package com.mayudev.kbbidaring.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.mayudev.kbbidaring.archive.ArchiveRepository
 import com.mayudev.kbbidaring.room.Kosakata
-import com.mayudev.kbbidaring.room.KosakataDB
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class KosakataViewModel(app: Application) : AndroidViewModel(app) {
-    private var allKosakata : MutableLiveData<List<Kosakata>?> = MutableLiveData()
+@HiltViewModel
+class KosakataViewModel @Inject constructor(
+    private val repository: ArchiveRepository
+) : ViewModel() {
+    val allKosakata: LiveData<List<Kosakata>> = repository.observeAll()
 
-    init {
-        getAllKosakata()
-    }
-
-    fun getAllKosakataObservers(): MutableLiveData<List<Kosakata>?> {
-        return allKosakata
-    }
-
-    fun getAllKosakata() {
-        val adata = KosakataDB.getAppDatabase(getApplication())?.kosakataDB()
-        val listData = adata?.getKosakata()
-
-        allKosakata.postValue(listData)
-    }
-
-    fun insertData(data: Kosakata) {
-        val adata = KosakataDB.getAppDatabase(getApplication())?.kosakataDB()
-        adata?.addKosakata(data)
-        getAllKosakata()
-    }
+    private val eventChannel = Channel<ArchiveEvent>(Channel.BUFFERED)
+    val events = eventChannel.receiveAsFlow()
 
     fun deleteData(data: Kosakata) {
-        val adata = KosakataDB.getAppDatabase(getApplication())?.kosakataDB()
-        adata?.deleteKosakata(data)
-        getAllKosakata()
+        viewModelScope.launch {
+            try {
+                repository.delete(data)
+                eventChannel.send(ArchiveEvent.Deleted(data.vocab))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                eventChannel.send(ArchiveEvent.DeleteFailed)
+            }
+        }
     }
+}
+
+sealed class ArchiveEvent {
+    data class Deleted(val vocab: String) : ArchiveEvent()
+    object DeleteFailed : ArchiveEvent()
 }

@@ -8,7 +8,7 @@ import com.mayudev.kbbidaring.databinding.ItemListArchiveBinding
 import com.mayudev.kbbidaring.room.Kosakata
 
 class ListArchiveAdapter (private val listKk: ArrayList<Kosakata>) : RecyclerView.Adapter<ListArchiveAdapter.ListArchiveViewHolder>() {
-    private lateinit var onItemClickCallback: OnItemClickCallback
+    private var onItemClickCallback: OnItemClickCallback? = null
 
     class ListArchiveViewHolder(val binding: ItemListArchiveBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -19,13 +19,13 @@ class ListArchiveAdapter (private val listKk: ArrayList<Kosakata>) : RecyclerVie
         holder.itemView.setOnClickListener {
             val adapterPosition = holder.adapterPosition
             if (adapterPosition != RecyclerView.NO_POSITION) {
-                onItemClickCallback.onItemClicked(listKk[adapterPosition])
+                onItemClickCallback?.onItemClicked(listKk[adapterPosition])
             }
         }
         holder.binding.deleteButton.setOnClickListener {
             val adapterPosition = holder.adapterPosition
             if (adapterPosition != RecyclerView.NO_POSITION) {
-                onItemClickCallback.onItemDeleted(listKk[adapterPosition])
+                onItemClickCallback?.onItemDeleted(listKk[adapterPosition])
             }
         }
         if (position == 0) {
@@ -54,7 +54,7 @@ class ListArchiveAdapter (private val listKk: ArrayList<Kosakata>) : RecyclerVie
         fun onItemDeleted(data: Kosakata)
     }
 
-    fun setOnItemClickCallback(onItemClickCallback: OnItemClickCallback) {
+    fun setOnItemClickCallback(onItemClickCallback: OnItemClickCallback?) {
         this.onItemClickCallback = onItemClickCallback
     }
 

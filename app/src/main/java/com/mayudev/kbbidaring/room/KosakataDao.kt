@@ -4,15 +4,19 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface KosakataDao {
     @Insert
-    fun addKosakata(kosakata: Kosakata)
+    suspend fun addKosakata(kosakata: Kosakata)
 
     @Delete
-    fun deleteKosakata(kosakata: Kosakata)
+    suspend fun deleteKosakata(kosakata: Kosakata)
 
-    @Query("SELECT * FROM kosakata")
-    fun getKosakata(): List<Kosakata>?
+    @Query("SELECT * FROM kosakata ORDER BY id ASC")
+    fun getKosakata(): Flow<List<Kosakata>>
+
+    @Query("SELECT * FROM kosakata WHERE id = :id LIMIT 1")
+    fun observeKosakata(id: Int): Flow<Kosakata?>
 }

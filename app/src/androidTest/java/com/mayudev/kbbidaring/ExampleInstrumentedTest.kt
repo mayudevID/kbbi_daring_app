@@ -3,7 +3,7 @@ package com.mayudev.kbbidaring
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-import org.junit.jupiter.api.Test
+import org.junit.Test
 import org.junit.runner.RunWith
 
 import org.junit.Assert.*
@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.maulanayusuf034.kbbidaring", appContext.packageName)
+        assertEquals("com.mayudev.kbbidaring", appContext.packageName)
     }
 }

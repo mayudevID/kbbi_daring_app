@@ -1,19 +1,34 @@
-package com.mayudev.kbbidaring.dictionary
+package com.mayudev.kbbidaring.viewmodel
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.mayudev.kbbidaring.archive.ArchiveRepository
+import com.mayudev.kbbidaring.dictionary.DictionaryInput
+import com.mayudev.kbbidaring.dictionary.DictionaryRepository
+import com.mayudev.kbbidaring.dictionary.DictionarySearchState
+import com.mayudev.kbbidaring.dictionary.InputValidation
+import com.mayudev.kbbidaring.dictionary.SearchInput
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class DictionarySearchController(
+@HiltViewModel
+class DictionaryViewModel @Inject constructor(
     private val repository: DictionaryRepository,
-    private val scope: CoroutineScope
-) {
+    private val archiveRepository: ArchiveRepository
+) : ViewModel() {
     private val mutableState = MutableStateFlow<DictionarySearchState>(DictionarySearchState.Idle)
     val state: StateFlow<DictionarySearchState> = mutableState.asStateFlow()
+
+    private val eventChannel = Channel<DictionaryEvent>(Channel.BUFFERED)
+    val events = eventChannel.receiveAsFlow()
 
     private var generation = 0L
     private var currentJob: Job? = null
@@ -58,9 +73,18 @@ class DictionarySearchController(
         mutableState.value = DictionarySearchState.Idle
     }
 
-    @Synchronized
-    fun close() {
-        invalidate()
+    fun saveCurrentResult() {
+        val result = (mutableState.value as? DictionarySearchState.Success)?.result ?: return
+        viewModelScope.launch {
+            try {
+                archiveRepository.save(result)
+                eventChannel.send(DictionaryEvent.Archived(result.originalQuery))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                eventChannel.send(DictionaryEvent.ArchiveFailed)
+            }
+        }
     }
 
     private fun launchSearch(
@@ -74,15 +98,15 @@ class DictionarySearchController(
         activeKey = key
         lastKey = key
         mutableState.value = DictionarySearchState.Loading(input.originalQuery)
-        currentJob = scope.launch {
+        currentJob = viewModelScope.launch {
             val result = try {
                 request()
-            } catch (_: CancellationException) {
+            } catch (cancellation: CancellationException) {
                 return@launch
             } catch (_: Exception) {
                 DictionarySearchState.InvalidResponse(input.originalQuery)
             }
-            synchronized(this@DictionarySearchController) {
+            synchronized(this@DictionaryViewModel) {
                 if (requestGeneration == generation) {
                     mutableState.value = result
                     currentJob = null
@@ -104,4 +128,9 @@ class DictionarySearchController(
         activeKey = null
         lastKey = null
     }
+}
+
+sealed class DictionaryEvent {
+    data class Archived(val vocab: String) : DictionaryEvent()
+    object ArchiveFailed : DictionaryEvent()
 }

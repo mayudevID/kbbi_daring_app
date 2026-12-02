@@ -11,14 +11,15 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import javax.inject.Inject
 import java.io.EOFException
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class DictionaryRepository(
+class DictionaryRepository @Inject constructor(
     private val endpoint: ApiEndpoint,
-    private val cooldown: RateLimitCooldown = RateLimitCooldown.shared
+    private val cooldown: RateLimitCooldown
 ) {
     suspend fun search(input: SearchInput): DictionarySearchState {
         cooldown.remainingSeconds().takeIf { it > 0L }?.let {

@@ -9,7 +9,6 @@ import com.mayudev.kbbidaring.room.Kosakata
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,36 +17,26 @@ class ArchiveCompatibilityTest {
     fun archiveSnapshotPreservesQueryCanonicalLemmaOrderedDefinitionsAndCopiesList() {
         val sourceMeanings = mutableListOf("1. Nomina — makna satu", "2. makna dua")
         val result = MainModel("apotik", "apotek", "apotek", sourceMeanings)
-        var saved: Kosakata? = null
-        val persistence = ArchivePersistence { saved = it }
+        val persistence = ArchivePersistence()
 
-        val snapshot = persistence.snapshot(result)
+        val saved = persistence.snapshot(result)
         sourceMeanings.clear()
-        persistence.save(snapshot)
 
-        assertEquals("apotik", saved?.vocab)
-        assertEquals("apotek", saved?.lema)
-        assertEquals(listOf("1. Nomina — makna satu", "2. makna dua"), saved?.arti)
-        assertNotSame(sourceMeanings, saved?.arti)
+        assertEquals("apotik", saved.vocab)
+        assertEquals("apotek", saved.lema)
+        assertEquals(listOf("1. Nomina — makna satu", "2. makna dua"), saved.arti)
+        assertNotSame(sourceMeanings, saved.arti)
     }
 
     @Test
     fun archiveSnapshotCanBeCreatedFromCapturedCorrectedApiResponse() {
         val dto = Gson().fromJson(DictionaryTestFixtures.apotikWord, WordResponseDto::class.java)
         val result = checkNotNull(DictionaryMapper.map(dto, "apotik"))
-        val snapshot = ArchivePersistence {}.snapshot(result)
+        val snapshot = ArchivePersistence().snapshot(result)
 
         assertEquals("apotik", snapshot.vocab)
         assertEquals("apotek", snapshot.lema)
         assertEquals(result.arti, snapshot.arti)
-    }
-
-    @Test
-    fun writerFailurePropagatesSoUiCannotReportFalseArchiveSuccess() {
-        val persistence = ArchivePersistence { throw IllegalStateException("database unavailable") }
-        val snapshot = persistence.snapshot(MainModel("kata", "kata", "kata", listOf("makna")))
-
-        assertThrows(IllegalStateException::class.java) { persistence.save(snapshot) }
     }
 
     @Test

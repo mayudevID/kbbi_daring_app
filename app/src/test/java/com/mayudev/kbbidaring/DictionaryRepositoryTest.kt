@@ -6,8 +6,11 @@ import com.mayudev.kbbidaring.dictionary.DictionarySearchState
 import com.mayudev.kbbidaring.dictionary.InputValidation
 import com.mayudev.kbbidaring.dictionary.QueryValidationError
 import com.mayudev.kbbidaring.dictionary.RateLimitCooldown
-import com.mayudev.kbbidaring.retrofit.ApiService
+import com.mayudev.kbbidaring.retrofit.ApiConfiguration
+import com.mayudev.kbbidaring.retrofit.ApiEndpoint
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -201,6 +204,32 @@ class DictionaryRepositoryTest {
     }
 
     @Test
+    fun cancellingLookupCancelsTheInFlightRetrofitCall() = runBlocking {
+        server.enqueue(jsonResponse(200, DictionaryTestFixtures.apotekWord)
+            .setBodyDelay(2, TimeUnit.SECONDS))
+        val lookup = launch { repository().search(validInput("apotek")) }
+        server.takeRequest(1, TimeUnit.SECONDS)
+
+        lookup.cancelAndJoin()
+
+        assertTrue(lookup.isCancelled)
+    }
+
+    @Test
+    fun configuredHttpClientPreservesUserAgentAndTimeouts() {
+        val client = ApiConfiguration.createHttpClient()
+        assertEquals(10_000, client.connectTimeoutMillis())
+        assertEquals(15_000, client.readTimeoutMillis())
+        assertEquals(20_000, client.callTimeoutMillis())
+
+        server.enqueue(jsonResponse(200, DictionaryTestFixtures.apotekWord))
+        val response = endpoint(client).getWord("apotek").execute()
+        assertTrue(response.isSuccessful)
+
+        assertEquals("KBBI-Daring-Android", server.takeRequest(1, TimeUnit.SECONDS)?.getHeader("User-Agent"))
+    }
+
+    @Test
     fun pathAndQueryParametersAreEncodedExactlyOnce() {
         server.enqueue(jsonResponse(200, DictionaryTestFixtures.apotekWord))
         server.enqueue(jsonResponse(200, """{"data":[],"pagination":{}}"""))
@@ -230,7 +259,7 @@ class DictionaryRepositoryTest {
         server.enqueue(jsonResponse(200, DictionaryTestFixtures.word("buku", "buku"))
             .addHeader("Cache-Control", "public, max-age=60"))
         val cache = Cache(temporaryFolder.newFolder("http-cache"), 1024L * 1024L)
-        val endpoint = endpoint(ApiService.createHttpClient(cache))
+        val endpoint = endpoint(ApiConfiguration.createHttpClient(cache))
 
         val first = endpoint.getWord("apotek").execute()
         assertEquals(200, first.code())
@@ -254,7 +283,8 @@ class DictionaryRepositoryTest {
     ) = DictionaryRepository(endpoint(client), cooldown)
 
     private fun endpoint(client: OkHttpClient = OkHttpClient.Builder().build()) =
-        ApiService.createEndpoint(server.url("/v1/").toString(), client)
+        ApiConfiguration.createRetrofit(server.url("/v1/").toString(), client)
+            .create(ApiEndpoint::class.java)
 
     private fun validInput(raw: String) = (DictionaryInput.validate(raw) as InputValidation.Valid).input
 

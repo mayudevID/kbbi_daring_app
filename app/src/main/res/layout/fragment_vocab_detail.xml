@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/white"
     android:orientation="vertical"
-    tools:context=".VocabDetailActivity">
+    tools:context=".VocabDetailFragment">
 
     <LinearLayout
         android:background="@color/amber"
@@ -50,9 +50,20 @@
 
     </LinearLayout>
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
+
+        <TextView
+            android:id="@+id/archiveEntryMissing"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:fontFamily="@font/poppins_regular"
+            android:text="@string/archive_entry_missing"
+            android:textColor="#696969"
+            android:textSize="16sp"
+            android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_arti_details"
@@ -60,5 +71,5 @@
             android:layout_height="match_parent">
 
         </androidx.recyclerview.widget.RecyclerView>
-    </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

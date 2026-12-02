@@ -7,7 +7,7 @@
     android:background="@color/white"
     android:orientation="vertical"
     android:id="@+id/mainView"
-    tools:context=".ListArchiveActivity">
+    tools:context=".ListArchiveFragment">
 
     <LinearLayout
         android:id="@+id/topBar"
