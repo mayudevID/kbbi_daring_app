@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+   Contoh aturan pencadangan; aturan di dalam komentar ini belum aktif.
+   Lihat https://developer.android.com/guide/topics/data/autobackup
+   untuk penjelasan.
+   Catatan: perangkat dengan API di bawah 31 mengabaikan file ini.
+   Lihat https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
     <!--

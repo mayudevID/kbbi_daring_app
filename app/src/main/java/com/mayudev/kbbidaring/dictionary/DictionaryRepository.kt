@@ -17,10 +17,29 @@ import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/**
+ * Mengorkestrasi lookup API, fallback saran, parsing respons, dan klasifikasi error.
+ *
+ * Retrofit endpoint serta cooldown disuntikkan melalui constructor. Repository
+ * mengembalikan [DictionarySearchState] sehingga ViewModel tidak bergantung pada
+ * bentuk HTTP/DTO. Permintaan API masih berupa `Call`; adapter suspend di bawah
+ * menghubungkan callback Retrofit ke Coroutine dan membatalkan Call ketika
+ * Coroutine dibatalkan.
+ *
+ * @property endpoint Endpoint Retrofit untuk lookup kata dan pencarian saran.
+ * @property cooldown Pengendali jeda setelah status HTTP 429.
+ */
 class DictionaryRepository @Inject constructor(
     private val endpoint: ApiEndpoint,
     private val cooldown: RateLimitCooldown
 ) {
+    /**
+     * Mencari query tervalidasi melalui endpoint kata; 404 `not_found` dapat
+     * beralih ke pencarian saran kecuali cooldown sedang aktif.
+     *
+     * @param input Query asli dan bentuk ternormalisasi.
+     * @return State domain yang mewakili sukses, saran, atau jenis kegagalan.
+     */
     suspend fun search(input: SearchInput): DictionarySearchState {
         cooldown.remainingSeconds().takeIf { it > 0L }?.let {
             return DictionarySearchState.RateLimited(input.originalQuery, it)
@@ -28,6 +47,7 @@ class DictionaryRepository @Inject constructor(
         return lookup(input, input.normalizedQuery, allowFallback = true)
     }
 
+    /** Melakukan lookup langsung pada slug saran tervalidasi tanpa fallback saran kedua. */
     suspend fun lookupSuggestion(input: SearchInput, returnedSlug: String): DictionarySearchState {
         cooldown.remainingSeconds().takeIf { it > 0L }?.let {
             return DictionarySearchState.RateLimited(input.originalQuery, it)
@@ -37,6 +57,16 @@ class DictionaryRepository @Inject constructor(
         return lookup(input, slug, allowFallback = false)
     }
 
+    /**
+     * Memanggil endpoint kata dan mengklasifikasikan sukses, status HTTP,
+     * respons invalid, rate limit, serta kegagalan I/O. Pembatalan Coroutine
+     * dilempar kembali agar tidak berubah menjadi state error.
+     *
+     * @param input Query asli untuk label state dan model domain.
+     * @param slug Path kata yang diminta ke endpoint.
+     * @param allowFallback Menentukan apakah 404 yang valid boleh memulai pencarian saran.
+     * @return State hasil lookup atau kegagalan yang diklasifikasikan.
+     */
     private suspend fun lookup(
         input: SearchInput,
         slug: String,
@@ -54,6 +84,8 @@ class DictionaryRepository @Inject constructor(
                 response.code() == 304 -> DictionarySearchState.InvalidResponse(input.originalQuery)
                 response.code() == 400 -> DictionarySearchState.ValidationError(QueryValidationError.BAD_REQUEST)
                 response.code() == 404 -> {
+                    // Fallback hanya berlaku untuk error API yang secara eksplisit
+                    // menandai kata tidak ditemukan; body error lain dianggap invalid.
                     val errorCode = response.errorCodeOrNull()
                     if (errorCode != "not_found") {
                         DictionarySearchState.InvalidResponse(input.originalQuery)
@@ -75,6 +107,12 @@ class DictionaryRepository @Inject constructor(
         }
     }
 
+    /**
+     * Meminta daftar kandidat setelah 404 yang dikenali pada lookup tepat.
+     *
+     * @param input Query yang dipakai pada parameter q endpoint pencarian.
+     * @return State Suggestions, NotFound, atau error hasil endpoint.
+     */
     private suspend fun searchSuggestions(input: SearchInput): DictionarySearchState {
         return try {
             val response = endpoint.searchWords(
@@ -100,6 +138,13 @@ class DictionaryRepository @Inject constructor(
         }
     }
 
+    /**
+     * Membersihkan dan memvalidasi setiap kandidat sebelum dipaparkan ke UI.
+     *
+     * @param response DTO hasil pencarian API.
+     * @param originalQuery Query awal yang ditampilkan bersama kandidat.
+     * @return State Suggestions, NotFound, atau InvalidResponse.
+     */
     private fun mapSuggestions(
         response: SearchResponseDto,
         originalQuery: String
@@ -123,11 +168,23 @@ class DictionaryRepository @Inject constructor(
         return DictionarySearchState.Suggestions(originalQuery, suggestions.toList())
     }
 
+    /**
+     * Merekam cooldown dan menghasilkan state rate limit dengan sisa detik aktual.
+     *
+     * @param input Query yang sedang dibatasi.
+     * @param retryAfter Nilai header HTTP bila tersedia.
+     * @return State RateLimited dengan perkiraan jeda.
+     */
     private fun rateLimited(input: SearchInput, retryAfter: String?): DictionarySearchState {
         cooldown.record(retryAfter)
         return DictionarySearchState.RateLimited(input.originalQuery, cooldown.remainingSeconds())
     }
 
+    /**
+     * Membaca kode error JSON dari body HTTP bila body tersedia dan valid.
+     *
+     * @return Kode error API, atau null bila body tidak dapat dibaca/diparsing.
+     */
     private fun Response<*>.errorCodeOrNull(): String? {
         val body = try {
             errorBody()?.string()?.takeIf { it.isNotBlank() } ?: return null
@@ -141,6 +198,12 @@ class DictionaryRepository @Inject constructor(
         }
     }
 
+    /**
+     * Mengubah error parsing dan I/O menjadi state domain tanpa menelan pembatalan.
+     *
+     * @param originalQuery Query untuk mengisi state error.
+     * @return NetworkError untuk IOException dan InvalidResponse untuk error lain.
+     */
     private fun Exception.toSearchFailure(originalQuery: String): DictionarySearchState = when (this) {
         is JsonParseException, is MalformedJsonException, is EOFException ->
             DictionarySearchState.InvalidResponse(originalQuery)
@@ -148,19 +211,43 @@ class DictionaryRepository @Inject constructor(
         else -> DictionarySearchState.InvalidResponse(originalQuery)
     }
 
+    /** Namespace konstanta tetap untuk operasi pencarian repository. */
     companion object {
+        /** Jumlah kandidat maksimum yang diminta endpoint saran dalam satu pencarian. */
         const val SUGGESTION_LIMIT = 5
     }
 }
 
+/**
+ * Menjembatani Retrofit [Call] berbasis callback dengan pemanggil suspend.
+ * Pembatalan continuation membatalkan Call; callback hanya melanjutkan
+ * continuation yang masih aktif. Error callback diteruskan kepada pemanggil
+ * untuk diklasifikasikan repository.
+ *
+ * @receiver Call Retrofit yang belum dieksekusi.
+ * @return Respons HTTP, termasuk status non-2xx untuk diklasifikasikan pemanggil.
+ */
 private suspend fun <T : Any> Call<T>.awaitResponse(): Response<T> =
     suspendCancellableCoroutine { continuation ->
+        // Propagasikan pembatalan Coroutine ke permintaan OkHttp yang sedang berjalan.
         continuation.invokeOnCancellation { cancel() }
         enqueue(object : Callback<T> {
+            /**
+             * Melanjutkan continuation bila respons datang sebelum pembatalan.
+             *
+             * @param call Call Retrofit yang menyelesaikan request.
+             * @param response Hasil HTTP termasuk body atau status error.
+             */
             override fun onResponse(call: Call<T>, response: Response<T>) {
                 if (continuation.isActive) continuation.resume(response)
             }
 
+            /**
+             * Mengirim kegagalan jaringan ke coroutine pemanggil bila masih aktif.
+             *
+             * @param call Call yang mengalami kegagalan.
+             * @param throwable Penyebab kegagalan callback.
+             */
             override fun onFailure(call: Call<T>, throwable: Throwable) {
                 if (continuation.isActive) continuation.resumeWithException(throwable)
             }

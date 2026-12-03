@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Drawable bidang putih bersudut atas membulat yang dipakai di header dan area input. -->
+<!-- Drawable bidang putih bersudut atas membulat yang dipakai sebagai transisi visual header dan area input. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <size android:height="24dp"/>
     <corners android:topLeftRadius="48dp" android:topRightRadius="48dp"/>

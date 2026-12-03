@@ -1,3 +1,4 @@
+<!-- Kumpulan label, pesan validasi/error, teks saran/koreksi, dan feedback arsip yang dipakai UI. -->
 <resources>
     <string name="app_name">KBBI Daring</string>
     <string name="kbbi_daring">KBBI</string>

@@ -6,12 +6,15 @@ plugins {
     // id("com.google.devtools.ksp")
 }
 
+// Kapt menjalankan processor Hilt dan Room; Safe Args tetap memakai plugin Kotlin.
 apply plugin: 'kotlin-kapt'
 
 android {
+    // SDK kompilasi; minSdk dan targetSdk didefinisikan pada defaultConfig.
     compileSdk 34
 
     defaultConfig {
+        // Identitas paket terpasang, rentang API yang didukung, dan versi aplikasi.
         applicationId "com.mayudev.kbbidaring"
         minSdk 21
         targetSdk 33
@@ -22,11 +25,13 @@ android {
     }
 
     buildTypes {
+        // R8 mengoptimalkan APK release dengan aturan bawaan dan aturan proyek.
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    // Target bytecode Java/Kotlin dipertahankan pada Java 8.
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -34,6 +39,7 @@ android {
     kotlinOptions {
         jvmTarget = '1.8'
     }
+    // ViewBinding menghasilkan kelas binding dari layout XML.
     buildFeatures {
         viewBinding true
     }
@@ -41,23 +47,29 @@ android {
 }
 
 dependencies {
+    // Room menyediakan database, Flow KTX, dan compiler annotation processing.
     implementation 'androidx.room:room-ktx:2.6.1'
     implementation "androidx.room:room-runtime:2.6.1"
     implementation 'androidx.navigation:navigation-fragment-ktx:2.7.6'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2'
     implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.6.2'
     kapt "androidx.room:room-compiler:2.6.1"
+    // Hilt berbasis Dagger membangun dependency graph untuk Android dan ViewModel.
     implementation 'com.google.dagger:hilt-android:2.48.1'
     kapt 'com.google.dagger:hilt-compiler:2.48.1'
+    // Coroutine runtime Android untuk operasi suspend dan lifecycle ViewModel.
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"
+    // AndroidX dan Material menyediakan komponen layar berbasis XML.
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    // Retrofit mendefinisikan API; OkHttp menangani transport/cache dan Gson serialisasi.
     implementation 'com.squareup.retrofit2:retrofit:2.9.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
     implementation 'com.squareup.okhttp3:okhttp:3.14.9'
     implementation 'com.github.vipulasri:timelineview:1.1.5'
+    // Test JVM: JUnit, MockWebServer, Mockito, coroutine testing, dan LiveData executor.
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'com.squareup.okhttp3:mockwebserver:3.14.9'
     testImplementation 'org.mockito:mockito-core:4.11.0'
@@ -65,6 +77,7 @@ dependencies {
     testImplementation 'org.mockito.kotlin:mockito-kotlin:4.1.0'
     testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
     testImplementation 'androidx.arch.core:core-testing:2.2.0'
+    // Test instrumentation: runner/context Android, Espresso, Navigation, dan Room.
     androidTestImplementation 'androidx.test:runner:1.5.2'
     androidTestImplementation 'androidx.test:core-ktx:1.5.0'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
@@ -74,8 +87,10 @@ dependencies {
 }
 
 kapt {
+    // Mengizinkan processor membaca tipe error sebelum semua processor berjalan.
     correctErrorTypes = true
     arguments {
+        // Room mengekspor snapshot schema ke app/schemas untuk pemeriksaan kompatibilitas.
         arg('room.schemaLocation', "$projectDir/schemas")
     }
 }

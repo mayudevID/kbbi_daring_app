@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Layout daftar arsip: toolbar kembali/judul dan FrameLayout yang menukar RecyclerView dengan tampilan kosong sesuai data. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -9,6 +10,7 @@
     android:id="@+id/mainView"
     tools:context=".ListArchiveFragment">
 
+    <!-- Toolbar menyediakan tombol kembali dan judul arsip. -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
@@ -46,6 +48,7 @@
             android:textSize="30sp" />
     </LinearLayout>
 
+    <!-- RecyclerView dan empty state berbagi area; Fragment mengatur visibility berdasarkan data. -->
     <FrameLayout
         android:id="@+id/viewArchive"
         android:layout_width="match_parent"

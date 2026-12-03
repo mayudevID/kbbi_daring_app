@@ -26,20 +26,43 @@ import com.mayudev.kbbidaring.viewmodel.DictionaryViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
+/**
+ * Layar pencarian yang menerjemahkan interaksi pengguna menjadi pemanggilan
+ * [DictionaryViewModel] dan menampilkan state serta event hasilnya.
+ *
+ * Fragment mengamati StateFlow dan Channel hanya ketika view berada pada
+ * Lifecycle `STARTED`. ViewBinding dan adapter dimiliki selama Fragment View
+ * Lifecycle, sedangkan ViewModel dapat bertahan melewati pembuatan ulang view.
+ * Hilt menyediakan ViewModel melalui integrasi AndroidX.
+ */
 @AndroidEntryPoint
 class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
+    /** Referensi nullable yang hanya terisi selama view Fragment masih ada. */
     private var _binding: FragmentDictionaryBinding? = null
+    /** Akses non-null ke binding; valid setelah [onViewCreated] hingga [onDestroyView]. */
     private val binding get() = checkNotNull(_binding)
+    /** ViewModel yang mempertahankan state pencarian selama konfigurasi view berubah. */
     private val viewModel: DictionaryViewModel by viewModels()
+    /** Dialog saran aktif agar dapat ditutup saat lifecycle view berhenti. */
     private var suggestionDialog: AlertDialog? = null
+    /** TextWatcher yang disimpan agar dapat dilepas dari EditText saat view dihancurkan. */
     private var queryWatcher: TextWatcher? = null
 
+    /**
+     * Mengikat layout, menyiapkan komponen dan listener, lalu memulai kolektor
+     * state serta event dengan scope milik lifecycle view.
+     *
+     * @param view View yang baru dibuat dari layout Fragment.
+     * @param savedInstanceState state framework sebelumnya, bila tersedia.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDictionaryBinding.bind(view)
         setupViews()
         setupListeners()
 
+        // Scope berhenti bersama view; repeatOnLifecycle memasang ulang kolektor
+        // saat layar kembali ke STARTED setelah berada di STOPPED.
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.state.collect(::render) }
@@ -48,6 +71,7 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         }
     }
 
+    /** Menyiapkan RecyclerView dan menetapkan tampilan awal untuk state Idle. */
     private fun setupViews() {
         binding.rvArti.setHasFixedSize(true)
         binding.rvArti.layoutManager = LinearLayoutManager(requireContext())
@@ -60,10 +84,18 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         binding.deleteVocab.isVisible = false
     }
 
+    /**
+     * Menghubungkan input, tombol, keyboard, dan navigasi dengan aksi UI.
+     * TextWatcher hanya merespons penghapusan input menjadi kosong; validasi
+     * dan pencarian tetap menjadi tanggung jawab ViewModel dan domain.
+     */
     private fun setupListeners() {
         queryWatcher = object : TextWatcher {
+            /** Tidak melakukan kerja sebelum teks berubah karena tidak ada state yang perlu disimpan. */
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            /** Tidak melakukan kerja ketika perubahan teks sedang berlangsung. */
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            /** Mengembalikan hasil ke state Idle saat pengguna mengosongkan query. */
             override fun afterTextChanged(text: Editable?) {
                 if (text.isNullOrBlank() && viewModel.state.value !is DictionarySearchState.Idle) {
                     viewModel.clear()
@@ -72,6 +104,7 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         }.also(binding.editTextKosaKata::addTextChangedListener)
 
         binding.findButton.setOnClickListener {
+            // Sembunyikan keyboard sebelum permintaan dimulai dan hasil dirender.
             val keyboard = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             keyboard.hideSoftInputFromWindow(binding.editTextKosaKata.windowToken, 0)
             viewModel.search(binding.editTextKosaKata.text.toString())
@@ -89,6 +122,7 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         }
         binding.buttonArchive.setOnClickListener {
             val navController = findNavController()
+            // Pemeriksaan destination mencegah tap berulang menumpuk layar arsip.
             if (navController.currentDestination?.id == R.id.dictionaryFragment) {
                 navController.navigate(
                     DictionaryFragmentDirections.actionDictionaryFragmentToArchiveFragment()
@@ -97,6 +131,7 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         }
     }
 
+    /** Menampilkan versi aplikasi pada dialog informasi menggunakan API sesuai level Android. */
     private fun showInfo() {
         val packageInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
         val versionCode = if (Build.VERSION.SDK_INT >= 28) {
@@ -113,6 +148,13 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
             .show()
     }
 
+    /**
+     * Merender setiap varian [DictionarySearchState] ke indikator, pesan,
+     * dialog saran, atau daftar definisi. Dipanggil oleh kolektor state dan
+     * [onResume] untuk menyelaraskan tampilan setelah layar kembali aktif.
+     *
+     * @param state State terbaru milik ViewModel.
+     */
     private fun render(state: DictionarySearchState) {
         val isSuccess = state is DictionarySearchState.Success
         binding.progressCircular.isVisible = state is DictionarySearchState.Loading
@@ -123,6 +165,7 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
             state !is DictionarySearchState.Loading && !isSuccess
         binding.initResult.isVisible = state is DictionarySearchState.Idle
 
+        // Jangan biarkan dialog lama menutupi hasil state yang sudah berubah.
         if (state !is DictionarySearchState.Suggestions) suggestionDialog?.dismiss()
 
         when (state) {
@@ -145,12 +188,19 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         }
     }
 
+    /** Memilih resource pesan validasi yang sesuai dengan penyebab input ditolak. */
     private fun validationMessage(reason: QueryValidationError): Int = when (reason) {
         QueryValidationError.BLANK -> R.string.query_blank
         QueryValidationError.TOO_LONG -> R.string.query_too_long
         QueryValidationError.BAD_REQUEST -> R.string.query_invalid
     }
 
+    /**
+     * Menampilkan lema, koreksi yang dikenali, dan definisi yang sudah dipetakan.
+     * Adapter baru dibuat dari snapshot daftar definisi milik hasil sukses.
+     *
+     * @param state Hasil sukses yang akan ditampilkan.
+     */
     private fun showResult(state: DictionarySearchState.Success) {
         val result = state.result
         binding.vocab.text = result.originalQuery
@@ -180,7 +230,14 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         binding.rvArti.adapter = ListResultAdapter(ArrayList(result.arti))
     }
 
+    /**
+     * Memunculkan pilihan saran hanya ketika Fragment sudah resumed dan belum
+     * ada dialog lain. Pilihan meneruskan slug API ke ViewModel untuk lookup.
+     *
+     * @param state State berisi query asli dan daftar saran.
+     */
     private fun showSuggestions(state: DictionarySearchState.Suggestions) {
+        // Hindari membuat dialog di luar lifecycle interaktif atau dialog duplikat.
         if (!isResumed || suggestionDialog?.isShowing == true) return
         val labels = state.results.map { suggestion ->
             buildString {
@@ -201,6 +258,7 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
             .also { it.show() }
     }
 
+    /** Mengubah event arsip sekali lewat menjadi umpan balik Snackbar. */
     private fun handleEvent(event: DictionaryEvent) {
         val message = when (event) {
             is DictionaryEvent.Archived -> getString(R.string.archive_added, event.vocab)
@@ -209,16 +267,22 @@ class DictionaryFragment : Fragment(R.layout.fragment_dictionary) {
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 
+    /** Menutup dialog yang memakai konteks view saat Activity tidak lagi terlihat. */
     override fun onStop() {
         suggestionDialog?.dismiss()
         super.onStop()
     }
 
+    /** Menyelaraskan ulang widget dari state yang tetap dimiliki ViewModel. */
     override fun onResume() {
         super.onResume()
         _binding?.let { render(viewModel.state.value) }
     }
 
+    /**
+     * Melepas dialog, TextWatcher, adapter, dan binding agar view lama tidak
+     * tertahan setelah Fragment mempertahankan instance dirinya.
+     */
     override fun onDestroyView() {
         suggestionDialog?.dismiss()
         suggestionDialog = null

@@ -1,26 +1,19 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Tambahkan aturan R8/ProGuard khusus proyek pada berkas ini.
+# Berkas konfigurasi yang digunakan ditentukan oleh proguardFiles di app/build.gradle.
+# https://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
+# Contoh aturan bila aplikasi memakai JavaScript interface pada WebView:
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
+# Aktifkan bila nomor baris perlu dipertahankan untuk debugging stack trace.
 #-keepattributes SourceFile,LineNumberTable
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
+# Bila nomor baris dipertahankan, aturan ini dapat menyamarkan nama berkas sumber.
 #-renamesourcefileattribute SourceFile
 
-# Retrofit reads these generic response types and Gson reads the annotated fields reflectively.
+# Retrofit membaca tipe respons generic dan Gson membaca field beranotasi melalui refleksi.
 -keepattributes Signature,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
 -keep,allowoptimization class com.mayudev.kbbidaring.retrofit.dto.** {
     @com.google.gson.annotations.SerializedName <fields>;

@@ -20,21 +20,37 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
+/**
+ * Menguji integrasi Room DAO pada database in-memory dan database berkas versi 1 di Android.
+ */
 @RunWith(AndroidJUnit4::class)
 class KosakataDaoIntegrationTest {
     private lateinit var database: KosakataDB
 
+    /**
+     * Membuat Room database in-memory menggunakan Application context sebelum setiap test.
+     */
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, KosakataDB::class.java).build()
     }
 
+    /**
+     * Menutup database in-memory setelah test untuk melepas koneksi SQLite.
+     */
     @After
     fun tearDown() {
         database.close()
     }
 
+    /**
+     * DAO menyisipkan, mengamati, mengurutkan, membaca, dan menghapus record beserta arti berurutan.
+     *
+     * Arrange: Buat dua record dan kolektor Flow yang menunggu dua baris.
+     * Act: Insert lalu hapus kedua record sambil membaca emisi Flow.
+     * Assert: Urutan baris, lema, daftar arti, dan keadaan kosong sesuai harapan dalam batas waktu.
+     */
     @Test
     fun insertRetrieveDeleteAndObservableRowsPreserveDefinitionOrder() = runBlocking {
         val dao = database.kosakataDB()
@@ -55,6 +71,13 @@ class KosakataDaoIntegrationTest {
         assertTrue(withTimeout(5_000) { emptyRows.await() }.isEmpty())
     }
 
+    /**
+     * Database berkas versi 1 membuka record lama dan JSON arti tanpa perubahan schema.
+     *
+     * Arrange: Buat database berkas, lalu tulis row legacy langsung melalui SQLite.
+     * Act: Buka ulang memakai Room dan baca record, lalu tutup serta hapus berkas test.
+     * Assert: ID, query, lema, dan daftar arti lama dipulihkan persis.
+     */
     @Test
     fun fileBackedVersionOneDatabaseReopensLegacyArchiveJsonWithoutMigration() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()

@@ -16,6 +16,9 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
+/**
+ * Menguji delegasi repository arsip dan pemetaan domain ke entity menggunakan DAO Mockito.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomArchiveRepositoryTest {
     @get:Rule
@@ -24,6 +27,13 @@ class RoomArchiveRepositoryTest {
     private val dao: KosakataDao = mock()
     private val repository = RoomArchiveRepository(dao, ArchivePersistence())
 
+    /**
+     * Save membentuk entity ber-ID otomatis dengan query, lema kanonis, dan definisi terurut.
+     *
+     * Arrange: Buat model dengan query berbeda dari headword dan dua definisi.
+     * Act: Panggil repository.save.
+     * Assert: DAO menerima entity yang dipetakan sesuai harapan.
+     */
     @Test
     fun saveMapsCanonicalHeadwordAndOrderedDefinitionsBeforeInsert() = runTest {
         val result = MainModel(
@@ -40,6 +50,13 @@ class RoomArchiveRepositoryTest {
         verify(dao).addKosakata(expected)
     }
 
+    /**
+     * Repository meneruskan record terpilih ke DAO delete.
+     *
+     * Arrange: Buat entity dengan ID stabil.
+     * Act: Panggil repository.delete.
+     * Assert: DAO menerima record yang sama.
+     */
     @Test
     fun deleteDelegatesTheSelectedRecord() = runTest {
         val record = Kosakata(9, "kata", "kata", listOf("makna"))
@@ -49,6 +66,13 @@ class RoomArchiveRepositoryTest {
         verify(dao).deleteKosakata(record)
     }
 
+    /**
+     * Pengamatan detail menggunakan primary key yang diminta.
+     *
+     * Arrange: Stub DAO ID 9 dengan Flow berisi record.
+     * Act: Ambil emisi pertama dari repository.
+     * Assert: Record sama dan DAO dipanggil dengan ID 9.
+     */
     @Test
     fun recordObservationDelegatesByStableDatabaseId() = runTest {
         val record = Kosakata(9, "kata", "kata", listOf("makna"))
@@ -59,6 +83,13 @@ class RoomArchiveRepositoryTest {
         verify(dao).observeKosakata(9)
     }
 
+    /**
+     * Nilai null DAO tetap null dan tidak diganti data buatan.
+     *
+     * Arrange: Stub ID yang tidak ada agar mengirim Flow null.
+     * Act: Ambil emisi repository.
+     * Assert: Nilai tetap null dan DAO menerima ID terkait.
+     */
     @Test
     fun missingRecordRemainsMissingInsteadOfCreatingFallbackData() = runTest {
         whenever(dao.observeKosakata(404)).thenReturn(kotlinx.coroutines.flow.flowOf(null))
@@ -67,6 +98,13 @@ class RoomArchiveRepositoryTest {
         verify(dao).observeKosakata(404)
     }
 
+    /**
+     * Exception database diteruskan agar ViewModel dapat menerbitkan event kegagalan.
+     *
+     * Arrange: Stub insert melempar IllegalStateException.
+     * Act: Panggil save dan tangkap exception pada test.
+     * Assert: Pesan exception tetap sama.
+     */
     @Test
     fun databaseFailuresPropagateToViewModelForVisibleErrorHandling() = runTest {
         val result = MainModel("kata", "kata", "kata", listOf("makna"))

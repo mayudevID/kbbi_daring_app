@@ -25,6 +25,9 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
+/**
+ * Menguji state, deduplikasi, pembatalan, serta event arsip menggunakan repository Mockito dan dispatcher virtual.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DictionaryViewModelTest {
     @get:Rule
@@ -35,17 +38,30 @@ class DictionaryViewModelTest {
     private val viewModelStore = ViewModelStore()
     private lateinit var viewModel: DictionaryViewModel
 
+    /**
+     * Membuat ViewModel dan mendaftarkannya ke ViewModelStore untuk mengelola coroutine.
+     */
     @Before
     fun setUp() {
         viewModel = DictionaryViewModel(dictionaryRepository, archiveRepository)
         viewModelStore.put("dictionary", viewModel)
     }
 
+    /**
+     * Mengosongkan ViewModelStore agar Job ViewModel dibatalkan setelah test.
+     */
     @After
     fun tearDown() {
         viewModelStore.clear()
     }
 
+    /**
+     * State awal Idle berpindah ke Loading lalu Success dari repository.
+     *
+     * Arrange: Stub hasil Success untuk query kata.
+     * Act: Periksa state, panggil search, dan jalankan dispatcher hingga idle.
+     * Assert: State akhir sama dengan hasil dan repository dipanggil dengan SearchInput.
+     */
     @Test
     fun startsIdleAndExposesSuccessfulLoadingTransition() = runTest(mainDispatcherRule.dispatcher) {
         val input = SearchInput("kata", "kata")
@@ -62,6 +78,13 @@ class DictionaryViewModelTest {
         verify(dictionaryRepository).search(input)
     }
 
+    /**
+     * Query kosong menjadi ValidationError tanpa interaksi repository.
+     *
+     * Arrange: Gunakan mock repository tanpa stub.
+     * Act: Panggil search dengan whitespace.
+     * Assert: Alasan BLANK diterbitkan dan mock tidak menerima panggilan.
+     */
     @Test
     fun invalidInputUpdatesStateWithoutCallingRepository() = runTest(mainDispatcherRule.dispatcher) {
         viewModel.search("  ")
@@ -71,6 +94,13 @@ class DictionaryViewModelTest {
         verifyNoInteractions(dictionaryRepository)
     }
 
+    /**
+     * Query ternormalisasi setara disupresi ketika aktif dan setelah hasil tertentu selesai.
+     *
+     * Arrange: Stub hasil sukses.
+     * Act: Kirim variasi spasi/kapital sebelum dan sesudah selesai.
+     * Assert: Repository hanya dipanggil sekali.
+     */
     @Test
     fun suppressesDuplicateInFlightAndCompletedRequests() = runTest(mainDispatcherRule.dispatcher) {
         val input = SearchInput("kata", "kata")
@@ -85,6 +115,13 @@ class DictionaryViewModelTest {
         verify(dictionaryRepository).search(input)
     }
 
+    /**
+     * ViewModel meneruskan klasifikasi state kegagalan repository.
+     *
+     * Arrange: Siapkan NotFound, NetworkError, RateLimited, ServerError, dan HttpError.
+     * Act: Jalankan tiap query dan selesaikan coroutine virtual.
+     * Assert: Tiap state sama dengan nilai stub.
+     */
     @Test
     fun preservesNotFoundNetworkRateLimitAndHttpErrorRepositoryStates() =
         runTest(mainDispatcherRule.dispatcher) {
@@ -106,6 +143,13 @@ class DictionaryViewModelTest {
             }
         }
 
+    /**
+     * Pilihan saran mengirim query asal dan slug ke repository.
+     *
+     * Arrange: Stub lookupSuggestion untuk apotik/apotek.
+     * Act: Pilih saran dan jalankan dispatcher.
+     * Assert: State hasil terbit dan argumen repository sesuai.
+     */
     @Test
     fun selectsSuggestionUsingItsValidatedSlug() = runTest(mainDispatcherRule.dispatcher) {
         val input = SearchInput("apotik", "apotik")
@@ -119,6 +163,13 @@ class DictionaryViewModelTest {
         verify(dictionaryRepository).lookupSuggestion(input, "apotek")
     }
 
+    /**
+     * Clear membatalkan lookup dan mereset state menjadi Idle.
+     *
+     * Arrange: Stub hasil NotFound.
+     * Act: Mulai query lalu panggil clear.
+     * Assert: Setelah dispatcher idle, state tetap Idle.
+     */
     @Test
     fun clearCancelsSearchAndResetsState() = runTest(mainDispatcherRule.dispatcher) {
         val input = SearchInput("kata", "kata")
@@ -131,6 +182,13 @@ class DictionaryViewModelTest {
         assertTrue(viewModel.state.value is DictionarySearchState.Idle)
     }
 
+    /**
+     * Konfirmasi arsip dikirim setelah repository menyelesaikan penyimpanan sukses.
+     *
+     * Arrange: Stub pencarian sukses, save berhasil, dan kolektor event.
+     * Act: Cari kata lalu simpan hasil.
+     * Assert: Archived membawa query dan repository menerima model hasil.
+     */
     @Test
     fun successfulArchiveSaveEmitsConfirmationAfterRepositoryCompletes() =
         runTest(mainDispatcherRule.dispatcher) {
@@ -149,6 +207,13 @@ class DictionaryViewModelTest {
             verify(archiveRepository).save(result)
         }
 
+    /**
+     * Kegagalan penyimpanan mengirim ArchiveFailed tanpa konfirmasi sukses palsu.
+     *
+     * Arrange: Siapkan hasil sukses dan stub save melempar exception.
+     * Act: Panggil save sambil menunggu event.
+     * Assert: Event gagal diterima dan operasi save diverifikasi.
+     */
     @Test
     fun databaseFailureDoesNotEmitArchiveSuccess() = runTest(mainDispatcherRule.dispatcher) {
         val result = success("kata").result
@@ -166,6 +231,9 @@ class DictionaryViewModelTest {
         verify(archiveRepository).save(result)
     }
 
+/**
+ * Membuat DictionarySearchState.Success dengan model ringkas untuk skenario ViewModel.
+ */
     private fun success(query: String, headword: String = query) =
         DictionarySearchState.Success(
             MainModel(query, headword, headword, listOf("makna"))

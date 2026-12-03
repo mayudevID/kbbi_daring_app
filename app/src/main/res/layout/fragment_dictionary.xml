@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Layout pencarian: header dan aksi arsip/info, baris EditText/tombol cari, lalu area hasil yang menampung loading, sukses, saran/error, dan state awal. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -7,6 +8,7 @@
     android:layout_height="match_parent"
     tools:context=".DictionaryFragment">
 
+    <!-- Header memuat judul aplikasi serta tombol arsip dan informasi. -->
     <FrameLayout
 
         android:id="@+id/frameAtas"
@@ -101,6 +103,7 @@
 
     </FrameLayout>
 
+    <!-- Baris input dan tombol meneruskan aksi pencarian ke ViewModel. -->
     <LinearLayout
         android:id="@+id/editTextAndButton"
         android:layout_width="match_parent"
@@ -145,6 +148,7 @@
 
     </LinearLayout>
 
+    <!-- Area hasil menampung indikator loading, definisi, pesan, dan saran sesuai state. -->
     <FrameLayout
         android:id="@+id/result"
         app:layout_constraintTop_toBottomOf="@id/editTextAndButton"

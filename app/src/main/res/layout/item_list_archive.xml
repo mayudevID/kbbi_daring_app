@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Layout satu baris arsip yang menampilkan vocab, lema, dan aksi hapus. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="horizontal"
@@ -10,6 +11,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
+    <!-- Kolom teks mengambil sisa lebar di samping tombol hapus. -->
     <LinearLayout
         android:layout_weight="1"
         android:layout_width="0dp"

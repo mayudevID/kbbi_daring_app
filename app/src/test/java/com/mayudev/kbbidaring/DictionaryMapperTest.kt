@@ -12,9 +12,19 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Memverifikasi pemetaan DTO nullable menjadi model domain dan penolakan payload tidak lengkap.
+ */
 class DictionaryMapperTest {
     private val gson = Gson()
 
+    /**
+     * Fixture kata baku menghasilkan model dengan metadata utama yang benar.
+     *
+     * Arrange: Parse fixture apotek dengan data kata dan metadata opsional.
+     * Act: Petakan DTO memakai query apotek.
+     * Assert: Headword, lema, slug, query, definisi, dan koreksi sesuai fixture.
+     */
     @Test
     fun mapsCapturedStandardWordAndOptionalMetadata() {
         val dto = gson.fromJson(DictionaryTestFixtures.apotekWord, WordResponseDto::class.java)
@@ -33,6 +43,13 @@ class DictionaryMapperTest {
         assertTrue(dto.data?.rhymes?.isNotEmpty() == true)
     }
 
+    /**
+     * Koreksi nonbaku tidak mengganti query asli pengguna.
+     *
+     * Arrange: Parse fixture apotik dengan bentuk kanonis apotek.
+     * Act: Petakan memakai query apotik.
+     * Assert: Query tetap apotik, lema terformat, dan koreksi menunjuk apotek.
+     */
     @Test
     fun mapsCapturedNonstandardCorrectionAndKeepsQuerySeparateFromLemma() {
         val dto = gson.fromJson(DictionaryTestFixtures.apotikWord, WordResponseDto::class.java)
@@ -44,6 +61,13 @@ class DictionaryMapperTest {
         assertEquals(DictionaryCorrection("nonstandard", "apotik", "apotek"), model?.correction)
     }
 
+    /**
+     * Urutan makna API dipertahankan ketika label dan contoh digabung ke teks.
+     *
+     * Arrange: Parse dua sense dengan metadata, contoh nullable, serta field asing.
+     * Act: Petakan DTO.
+     * Assert: Definisi tetap berurutan dan hanya nilai valid yang masuk format.
+     */
     @Test
     fun preservesSenseOrderAndFormatsClassDomainAndExamples() {
         val json = """{"data":{"slug":"kata","headword":"kata","senses":[
@@ -59,6 +83,13 @@ class DictionaryMapperTest {
         assertTrue(model?.arti?.get(1)?.startsWith("1. makna pertama") == true)
     }
 
+    /**
+     * Mapper menerima jenis koreksi yang didukung dan mengabaikan bentuk tidak lengkap atau asing.
+     *
+     * Arrange: Siapkan variasi nonstandard, typo, derived, field kosong, dan jenis tak dikenal.
+     * Act: Petakan setiap variasi.
+     * Assert: Jenis dikenal muncul; koreksi lain menjadi null tanpa menggagalkan kata.
+     */
     @Test
     fun mapsAllDocumentedCorrectionTypesAndIgnoresUnknownCorrectionShape() {
         val base = gson.fromJson(DictionaryTestFixtures.apotekWord, WordResponseDto::class.java)
@@ -78,6 +109,13 @@ class DictionaryMapperTest {
         assertNull(DictionaryMapper.map(unknown, "asal")?.correction)
     }
 
+    /**
+     * Data tanpa field wajib atau definisi valid ditolak.
+     *
+     * Arrange: Siapkan JSON tanpa data, sense, definisi, atau slug valid.
+     * Act: Parse dan petakan setiap DTO.
+     * Assert: Semua hasil pemetaan null.
+     */
     @Test
     fun rejectsMissingRequiredDataAndEmptyOrInvalidSenses() {
         assertNull(DictionaryMapper.map(gson.fromJson("{}", WordResponseDto::class.java), "x"))
@@ -95,6 +133,13 @@ class DictionaryMapperTest {
         ))
     }
 
+    /**
+     * JSON rusak gagal saat parsing sebelum fungsi mapper dipanggil.
+     *
+     * Arrange: Siapkan teks JSON tidak valid.
+     * Act: Parse ke WordResponseDto.
+     * Assert: JsonSyntaxException dilempar sesuai ekspektasi.
+     */
     @Test(expected = JsonSyntaxException::class)
     fun malformedJsonFailsBeforeMapping() {
         gson.fromJson("{bad json", WordResponseDto::class.java)

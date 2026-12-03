@@ -9,15 +9,20 @@ import org.junit.runner.RunWith
 import org.junit.Assert.*
 
 /**
- * Instrumented test, which will execute on an Android device.
- *
- * See [testing documentation](http://d.android.com/tools/testing).
+ * Contoh instrumentation test yang berjalan pada perangkat atau emulator Android.
  */
 @RunWith(AndroidJUnit4::class)
 class ExampleInstrumentedTest {
+    /**
+     * Memastikan InstrumentationRegistry memberikan package context aplikasi yang sedang diuji.
+     *
+     * Arrange: Minta Instrumentation untuk target app.
+     * Act: Baca packageName dari context tersebut.
+     * Assert: Package name sama dengan applicationId yang diharapkan.
+     */
     @Test
     fun useAppContext() {
-        // Context of the app under test.
+        // Ambil context aplikasi target yang sedang dijalankan oleh instrumentation.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.mayudev.kbbidaring", appContext.packageName)
     }

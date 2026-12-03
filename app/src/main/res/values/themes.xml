@@ -1,16 +1,16 @@
 <resources>
-    <!-- Base application theme. -->
+    <!-- Tema dasar aplikasi. -->
     <style name="Theme.KBBIDaring" parent="Theme.MaterialComponents.DayNight">
-        <!-- Primary brand color. -->
+        <!-- Warna utama merek. -->
         <item name="colorPrimary">@color/amber</item>
         <item name="colorPrimaryVariant">@color/amber</item>
         <item name="colorOnPrimary">@color/white</item>
-        <!-- Secondary brand color. -->
+        <!-- Warna sekunder. -->
         <item name="colorSecondary">@color/teal_200</item>
         <item name="colorSecondaryVariant">@color/teal_700</item>
         <item name="colorOnSecondary">@color/black</item>
-        <!-- Status bar color. -->
+        <!-- Warna status bar. -->
         <item name="android:statusBarColor">#bf9105</item>
-        <!-- Customize your theme here. -->
+        <!-- Penyesuaian tema dapat ditambahkan di sini. -->
     </style>
 </resources>

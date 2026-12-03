@@ -12,12 +12,24 @@ import com.mayudev.kbbidaring.databinding.FragmentVocabDetailBinding
 import com.mayudev.kbbidaring.viewmodel.VocabDetailViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
+/**
+ * Layar detail yang membaca ulang satu baris arsip berdasarkan ID Room.
+ *
+ * Safe Args menyediakan `archiveId`; Fragment meminta ViewModel mengamati
+ * baris itu alih-alih menyalin isi kata melalui back stack. Observer terikat
+ * pada lifecycle view. Bila baris telah dihapus, layar menampilkan status
+ * tidak tersedia dan mengosongkan adapter.
+ */
 @AndroidEntryPoint
 class VocabDetailFragment : Fragment(R.layout.fragment_vocab_detail) {
+    /** Binding yang dibatasi pada umur view detail. */
     private var _binding: FragmentVocabDetailBinding? = null
+    /** Akses binding yang valid setelah [onViewCreated] hingga [onDestroyView]. */
     private val binding get() = checkNotNull(_binding)
+    /** ViewModel pengamat record arsip yang dipilih. */
     private val viewModel: VocabDetailViewModel by viewModels()
 
+    /** Menyiapkan RecyclerView, tombol kembali, observer, dan ID dari Safe Args. */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentVocabDetailBinding.bind(view)
@@ -26,6 +38,7 @@ class VocabDetailFragment : Fragment(R.layout.fragment_vocab_detail) {
         binding.backFromDetail.setOnClickListener { findNavController().popBackStack() }
 
         viewModel.record.observe(viewLifecycleOwner) { record ->
+            // Query Room dapat mengirim null bila ID sudah tidak ada di database.
             val missing = record == null
             binding.archiveEntryMissing.isVisible = missing
             binding.rvArtiDetails.isVisible = !missing
@@ -37,9 +50,11 @@ class VocabDetailFragment : Fragment(R.layout.fragment_vocab_detail) {
                 binding.rvArtiDetails.adapter = null
             }
         }
+        // Kirim hanya kunci stabil; isi detail selalu dibaca dari repository.
         viewModel.loadRecord(VocabDetailFragmentArgs.fromBundle(requireArguments()).archiveId)
     }
 
+    /** Melepas adapter dan binding agar RecyclerView tidak mempertahankan view. */
     override fun onDestroyView() {
         binding.rvArtiDetails.adapter = null
         _binding = null

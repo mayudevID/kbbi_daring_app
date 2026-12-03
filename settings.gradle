@@ -1,3 +1,4 @@
+// Plugin Android, Kotlin, Hilt, dan Safe Args diambil dari repositori berikut.
 pluginManagement {
     repositories {
         gradlePluginPortal()
@@ -5,6 +6,7 @@ pluginManagement {
         mavenCentral()
     }
 }
+// Semua dependency modul harus berasal dari repositori terpusat di bawah ini.
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -12,5 +14,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
+// Nama proyek Gradle dan modul aplikasi yang ikut dalam build.
 rootProject.name = "KBBI Daring"
 include ':app'

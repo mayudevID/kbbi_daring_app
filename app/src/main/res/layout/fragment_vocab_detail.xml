@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Layout detail arsip: header kata/lema, pesan bila record hilang, dan RecyclerView definisi. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -7,6 +8,7 @@
     android:orientation="vertical"
     tools:context=".VocabDetailFragment">
 
+    <!-- Header menampilkan tombol kembali serta vocab dan lema record. -->
     <LinearLayout
         android:background="@color/amber"
         android:id="@+id/bar_atas"
@@ -54,6 +56,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- Pesan ini ditampilkan ketika record tidak tersedia di database. -->
         <TextView
             android:id="@+id/archiveEntryMissing"
             android:layout_width="match_parent"

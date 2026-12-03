@@ -11,10 +11,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Memverifikasi destination, argument, pemulihan state, dan back stack memakai TestNavHostController.
+ */
 @RunWith(AndroidJUnit4::class)
 class NavigationGraphTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    /**
+     * Graph memulai di kamus, meneruskan archiveId ke detail, memulihkan state, dan kembali melalui back stack.
+     *
+     * Arrange: Pasang main_navigation pada TestNavHostController.
+     * Act: Navigasi kamus ke arsip ke detail dengan ID 31 lalu pulihkan state.
+     * Assert: Destination dan argumen tetap tepat; popBackStack kembali ke arsip lalu kamus.
+     */
     @Test
     fun archiveDetailBackStackArgumentsAndSavedStateAreRestored() {
         val controller = TestNavHostController(context)

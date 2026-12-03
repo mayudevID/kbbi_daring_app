@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Graf navigasi dengan DictionaryFragment sebagai start destination, aksi menuju arsip dan detail, serta argumen integer archiveId. -->
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main_navigation"
     app:startDestination="@id/dictionaryFragment">
 
+    <!-- Start destination: layar kamus; action arsip memakai launchSingleTop. -->
     <fragment
         android:id="@+id/dictionaryFragment"
         android:name="com.mayudev.kbbidaring.DictionaryFragment"
@@ -14,6 +16,7 @@
             app:launchSingleTop="true" />
     </fragment>
 
+    <!-- Daftar arsip; action detail meneruskan archiveId bertipe integer. -->
     <fragment
         android:id="@+id/archiveFragment"
         android:name="com.mayudev.kbbidaring.ListArchiveFragment"
@@ -28,6 +31,7 @@
         </action>
     </fragment>
 
+    <!-- Detail memuat ulang record menggunakan argumen archiveId. -->
     <fragment
         android:id="@+id/vocabDetailFragment"
         android:name="com.mayudev.kbbidaring.VocabDetailFragment"

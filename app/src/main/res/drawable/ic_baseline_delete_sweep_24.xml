@@ -1,3 +1,5 @@
+<!-- Vector drawable ikon aksi hapus pada hasil pencarian. -->
+<!-- Vector drawable ikon aksi hapus yang dipakai pada hasil pencarian. -->
 <vector android:height="48dp" android:tint="#000000"
     android:viewportHeight="24" android:viewportWidth="24"
     android:width="48dp" xmlns:android="http://schemas.android.com/apk/res/android">
